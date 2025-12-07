@@ -20,6 +20,8 @@ if (!fs.existsSync(CACHE_DIR)) {
 const app = express();
 
 app.get("/music", async (req, res) => {
+  console.log(`GET Request to ${req.url}`);
+
   const id = req.query.id;
   if (!id) {
     return res.status(400).json({ error: "Missing 'id' parameter" });
@@ -30,6 +32,8 @@ app.get("/music", async (req, res) => {
 
   // Serve from cache if present (LRU: update mtime)
   if (fs.existsSync(cachedPath)) {
+    console.log(`Serving cached file '${cachedPath}'`)
+
     // Mark as recently used
     touchCacheEntry(cachedPath);
 
@@ -50,6 +54,7 @@ app.get("/music", async (req, res) => {
     "-o", "-" // send MP3 to stdout
   ];
 
+  console.log(`Downloading ${url}`);
   const child = spawn("yt-dlp", args, {
     stdio: ["ignore", "pipe", "pipe"]
   });
@@ -73,6 +78,8 @@ app.get("/music", async (req, res) => {
     cacheWriteStream.end();
 
     if (code !== 0) {
+      console.warn("Download failed");
+
       // Delete incomplete file if failure
       if (fs.existsSync(cachedPath)) fs.unlinkSync(cachedPath);
 
@@ -84,6 +91,8 @@ app.get("/music", async (req, res) => {
       }
       return res.end();
     }
+
+    console.log("Download complete");
 
     res.end(); // streaming finished
   });
